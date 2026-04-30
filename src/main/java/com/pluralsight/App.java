@@ -22,22 +22,49 @@ import java.util.Scanner;
  *
  * Stores transactions in transactions.csv using:
  * date|time|description|vendor|amount
- *
- * Comments are short and each explanatory line is crafted so you can read it quickly during a demo.
  */
 public class App {
 
+
+    // SPEAK: File and persistence overview
+    // SPEAK: This application stores every ledger entry in a single CSV file named "transactions.csv".
+    // SPEAK: I chose a simple, stable filename to make the app predictable and easy to test and deploy.
+    // SPEAK: Note that using one file is simple and reliable for a single-user demo, but concurrent access would need coordination.
+
     // Path to the file that stores transactions; keep the filename simple and stable.
+    // This file is the single persistent store for all ledger entries produced by the app.
+    // Using a fixed filename simplifies testing and deployment but means multiple instances
+    // of the app will share the same file and must coordinate access if run concurrently.
     private static final Path transactionsFile = Paths.get("transactions.csv");
 
+    // SPEAK: Date/time formatting rationale
+    // SPEAK: We use ISO_LOCAL_DATE and ISO_LOCAL_TIME so the text is locale-independent and sorts naturally.
+    // SPEAK: Having a single formatter for read/write ensures we don't accidentally write a format we can't parse later.
+    // SPEAK: This reduces subtle bugs when reading the CSV back into Transaction objects.
+
     // Formatters for date and time strings used in the file for consistent parsing and display.
+    // ISO_LOCAL_DATE and ISO_LOCAL_TIME are chosen to produce locale-independent, sortable text.
+    // Keeping a single formatter per type ensures read/write symmetry and reduces parsing errors.
     private static final DateTimeFormatter dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final DateTimeFormatter timeFormatter = DateTimeFormatter.ISO_LOCAL_TIME;
 
+    // SPEAK: Input handling and resource management
+    // SPEAK: The app uses one Scanner for System.in to avoid multiple readers and resource leaks.
+    // SPEAK: We keep it open for the app lifetime and close it only at exit to avoid breaking other input calls.
+
     // Single scanner for console input to keep input handling simple and reuse resources.
+    // Reusing one Scanner avoids resource leaks and prevents conflicting reads from System.in.
+    // Note: Scanner is closed at program exit; do not close it earlier or other input calls will fail.
     private static final Scanner userInputScanner = new Scanner(System.in);
 
+
+
     public static void main(String[] args) {
+
+        // SPEAK: Startup flow summary
+        // SPEAK: First we show a themed welcome screen to orient the user and set the tone for the demo.
+        // SPEAK: Then we ensure the transactions file exists, enter the interactive menu loop, and finally close resources.
+
         // Show a themed welcome screen to set context for the user.
         showStarterScreen();
 
@@ -51,7 +78,13 @@ public class App {
         userInputScanner.close();
     }
 
-    // Print a short Fallout-themed starter screen to give the app personality.
+    // SPEAK: Welcome screen purpose
+    // SPEAK: This small method centralizes the UI text so the presentation can highlight the app's theme.
+    // SPEAK: It helps the user understand context before interacting with the ledger.
+
+    // Show a themed welcome screen to set context for the user.
+    // This method centralizes UI text so it can be updated without touching logic.
+    // It improves first-run clarity and gives the app a consistent tone for users.
     private static void showStarterScreen() {
         System.out.println("================================================================");
         System.out.println("                      VAULTLEDGER TERMINAL                      ");
@@ -62,7 +95,13 @@ public class App {
         System.out.println();
     }
 
+    // SPEAK: File creation and failure policy
+    // SPEAK: We proactively create the transactions file if it doesn't exist so later reads/writes won't fail.
+    // SPEAK: If creation fails we exit because the app cannot reliably persist ledger data in that state.
+
     // Create the transactions file if it does not already exist to avoid later IO errors.
+    // Ensures subsequent reads and writes succeed without requiring the caller to handle file creation.
+    // If creation fails the app exits because it cannot reliably persist ledger data.
     private static void ensureTransactionsFileExists() {
         try {
             if (!transactionsFile.toFile().exists()) {
@@ -74,7 +113,13 @@ public class App {
         }
     }
 
+    // SPEAK: Main interactive loop responsibilities
+    // SPEAK: This loop prints the home menu, reads a command, and dispatches to handlers until the user exits.
+    // SPEAK: Centralizing control here keeps the app flow easy to follow and makes testing menu behavior straightforward.
+
     // Main menu loop that shows the Home screen and responds to user commands.
+    // Keeps the application interactive until the user explicitly chooses to exit.
+    // All user-driven actions are dispatched from this loop to keep control flow centralized.
     private static void runHomeLoop() {
         boolean applicationRunning = true;
 
@@ -103,9 +148,16 @@ public class App {
             }
         }
 
+        // SPEAK: Exit message
+        // SPEAK: We print a friendly sign-off so the user knows the session ended cleanly.
+
         // Friendly sign-off message to close the session.
         System.out.println("Signing off VaultLedger. Stay safe, Overseer.");
     }
+
+    // SPEAK: Home menu layout
+    // SPEAK: The menu is intentionally short and mnemonic to keep the demo fast and interactive.
+    // SPEAK: Each option maps to a single responsibility to keep the UI predictable.
 
     // Print the Home menu options in a clear, themed layout to reduce cognitive load.
     private static void printHomeMenu() {
@@ -118,6 +170,10 @@ public class App {
         System.out.println("X) Exit Terminal");
         System.out.print("Enter command: ");
     }
+
+    // SPEAK: Deposit handler overview
+    // SPEAK: This method prompts the user for transaction details and appends a deposit to the file.
+    // SPEAK: It reports success or failure so the user knows whether the write succeeded.
 
     // Handle adding a deposit by prompting the user and saving the transaction.
     private static void handleAddDeposit() {
@@ -133,6 +189,10 @@ public class App {
         }
     }
 
+    // SPEAK: Payment handler overview
+    // SPEAK: Similar to deposits but normalizes the amount to be negative for payments.
+    // SPEAK: Keeping deposit/payment logic symmetric reduces accidental sign bugs.
+
     // Handle making a payment by prompting the user and saving the transaction.
     private static void handleMakePayment() {
         System.out.println();
@@ -147,7 +207,14 @@ public class App {
         }
     }
 
+    // SPEAK: Transaction prompt and normalization
+    // SPEAK: We collect description, vendor, and amount, then normalize the sign so deposits are positive and payments negative.
+    // SPEAK: Time is captured to second precision to keep records human-readable while avoiding excessive precision.
+
     // Prompt the user for description, vendor, and amount and return a Transaction.
+    // Validates and normalizes the amount so deposits are positive and payments negative.
+    // Captures current date/time with second precision to create reproducible, human-readable records.
+
     private static Transaction promptForTransaction(boolean isDeposit) {
         try {
             System.out.print("Description: ");
@@ -181,7 +248,14 @@ public class App {
         }
     }
 
+    // SPEAK: Appending transactions to disk
+    // SPEAK: We open the file in append mode and write one line per transaction using Transaction.toString().
+    // SPEAK: This is simple and effective for a demo, but it is not atomic; in production consider file locking or a database.
+
     // Append a transaction to the CSV file using FileWriter in append mode for simplicity.
+    // Writes a single line per transaction using the Transaction.toString() representation.
+    // Using append mode is simple but does not provide atomicity; consider file locking for concurrency.
+
     private static boolean appendTransactionToFile(Transaction transaction) {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(transactionsFile.toFile(), true))) {
             writer.write(transaction.toString());
@@ -192,6 +266,10 @@ public class App {
             return false;
         }
     }
+
+    // SPEAK: Loading transactions from disk
+    // SPEAK: We read the file line-by-line, parse each pipe-delimited record, and skip malformed lines.
+    // SPEAK: Returning an empty list when the file is missing keeps callers simple and avoids null checks.
 
     // Load all transactions from the file into a list of Transaction objects.
     private static List<Transaction> loadAllTransactions() {
@@ -215,6 +293,10 @@ public class App {
 
         return transactions;
     }
+
+    // SPEAK: Parsing a single CSV line
+    // SPEAK: We split on pipe characters and use the shared formatters to parse date and time.
+    // SPEAK: Any parse error returns null so the loader can continue processing the rest of the file.
 
     // Parse a single pipe-delimited line into a Transaction object and skip malformed lines.
     private static Transaction parseTransactionLine(String line) {
