@@ -25,39 +25,23 @@ import java.util.Scanner;
  */
 public class App {
 
-
     // SPEAK: File and persistence overview
     // SPEAK: This application stores every ledger entry in a single CSV file named "transactions.csv".
     // SPEAK: I chose a simple, stable filename to make the app predictable and easy to test and deploy.
     // SPEAK: Note that using one file is simple and reliable for a single-user demo, but concurrent access would need coordination.
-
-    // Path to the file that stores transactions; keep the filename simple and stable.
-    // This file is the single persistent store for all ledger entries produced by the app.
-    // Using a fixed filename simplifies testing and deployment but means multiple instances
-    // of the app will share the same file and must coordinate access if run concurrently.
     private static final Path transactionsFile = Paths.get("transactions.csv");
 
     // SPEAK: Date/time formatting rationale
     // SPEAK: We use ISO_LOCAL_DATE and ISO_LOCAL_TIME so the text is locale-independent and sorts naturally.
     // SPEAK: Having a single formatter for read/write ensures we don't accidentally write a format we can't parse later.
     // SPEAK: This reduces subtle bugs when reading the CSV back into Transaction objects.
-
-    // Formatters for date and time strings used in the file for consistent parsing and display.
-    // ISO_LOCAL_DATE and ISO_LOCAL_TIME are chosen to produce locale-independent, sortable text.
-    // Keeping a single formatter per type ensures read/write symmetry and reduces parsing errors.
     private static final DateTimeFormatter dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final DateTimeFormatter timeFormatter = DateTimeFormatter.ISO_LOCAL_TIME;
 
     // SPEAK: Input handling and resource management
     // SPEAK: The app uses one Scanner for System.in to avoid multiple readers and resource leaks.
     // SPEAK: We keep it open for the app lifetime and close it only at exit to avoid breaking other input calls.
-
-    // Single scanner for console input to keep input handling simple and reuse resources.
-    // Reusing one Scanner avoids resource leaks and prevents conflicting reads from System.in.
-    // Note: Scanner is closed at program exit; do not close it earlier or other input calls will fail.
     private static final Scanner userInputScanner = new Scanner(System.in);
-
-
 
     public static void main(String[] args) {
 
@@ -81,10 +65,6 @@ public class App {
     // SPEAK: Welcome screen purpose
     // SPEAK: This small method centralizes the UI text so the presentation can highlight the app's theme.
     // SPEAK: It helps the user understand context before interacting with the ledger.
-
-    // Show a themed welcome screen to set context for the user.
-    // This method centralizes UI text so it can be updated without touching logic.
-    // It improves first-run clarity and gives the app a consistent tone for users.
     private static void showStarterScreen() {
         System.out.println("================================================================");
         System.out.println("                      VAULTLEDGER TERMINAL                      ");
@@ -98,10 +78,6 @@ public class App {
     // SPEAK: File creation and failure policy
     // SPEAK: We proactively create the transactions file if it doesn't exist so later reads/writes won't fail.
     // SPEAK: If creation fails we exit because the app cannot reliably persist ledger data in that state.
-
-    // Create the transactions file if it does not already exist to avoid later IO errors.
-    // Ensures subsequent reads and writes succeed without requiring the caller to handle file creation.
-    // If creation fails the app exits because it cannot reliably persist ledger data.
     private static void ensureTransactionsFileExists() {
         try {
             if (!transactionsFile.toFile().exists()) {
@@ -116,10 +92,6 @@ public class App {
     // SPEAK: Main interactive loop responsibilities
     // SPEAK: This loop prints the home menu, reads a command, and dispatches to handlers until the user exits.
     // SPEAK: Centralizing control here keeps the app flow easy to follow and makes testing menu behavior straightforward.
-
-    // Main menu loop that shows the Home screen and responds to user commands.
-    // Keeps the application interactive until the user explicitly chooses to exit.
-    // All user-driven actions are dispatched from this loop to keep control flow centralized.
     private static void runHomeLoop() {
         boolean applicationRunning = true;
 
@@ -150,16 +122,12 @@ public class App {
 
         // SPEAK: Exit message
         // SPEAK: We print a friendly sign-off so the user knows the session ended cleanly.
-
-        // Friendly sign-off message to close the session.
         System.out.println("Signing off VaultLedger. Stay safe, Overseer.");
     }
 
     // SPEAK: Home menu layout
     // SPEAK: The menu is intentionally short and mnemonic to keep the demo fast and interactive.
     // SPEAK: Each option maps to a single responsibility to keep the UI predictable.
-
-    // Print the Home menu options in a clear, themed layout to reduce cognitive load.
     private static void printHomeMenu() {
         System.out.println();
         System.out.println("[VAULTLEDGER] Home");
@@ -174,8 +142,6 @@ public class App {
     // SPEAK: Deposit handler overview
     // SPEAK: This method prompts the user for transaction details and appends a deposit to the file.
     // SPEAK: It reports success or failure so the user knows whether the write succeeded.
-
-    // Handle adding a deposit by prompting the user and saving the transaction.
     private static void handleAddDeposit() {
         System.out.println();
         System.out.println("[VAULTLEDGER] Log Deposit");
@@ -192,8 +158,6 @@ public class App {
     // SPEAK: Payment handler overview
     // SPEAK: Similar to deposits but normalizes the amount to be negative for payments.
     // SPEAK: Keeping deposit/payment logic symmetric reduces accidental sign bugs.
-
-    // Handle making a payment by prompting the user and saving the transaction.
     private static void handleMakePayment() {
         System.out.println();
         System.out.println("[VAULTLEDGER] Log Payment");
@@ -210,11 +174,6 @@ public class App {
     // SPEAK: Transaction prompt and normalization
     // SPEAK: We collect description, vendor, and amount, then normalize the sign so deposits are positive and payments negative.
     // SPEAK: Time is captured to second precision to keep records human-readable while avoiding excessive precision.
-
-    // Prompt the user for description, vendor, and amount and return a Transaction.
-    // Validates and normalizes the amount so deposits are positive and payments negative.
-    // Captures current date/time with second precision to create reproducible, human-readable records.
-
     private static Transaction promptForTransaction(boolean isDeposit) {
         try {
             System.out.print("Description: ");
@@ -251,11 +210,6 @@ public class App {
     // SPEAK: Appending transactions to disk
     // SPEAK: We open the file in append mode and write one line per transaction using Transaction.toString().
     // SPEAK: This is simple and effective for a demo, but it is not atomic; in production consider file locking or a database.
-
-    // Append a transaction to the CSV file using FileWriter in append mode for simplicity.
-    // Writes a single line per transaction using the Transaction.toString() representation.
-    // Using append mode is simple but does not provide atomicity; consider file locking for concurrency.
-
     private static boolean appendTransactionToFile(Transaction transaction) {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(transactionsFile.toFile(), true))) {
             writer.write(transaction.toString());
@@ -270,8 +224,6 @@ public class App {
     // SPEAK: Loading transactions from disk
     // SPEAK: We read the file line-by-line, parse each pipe-delimited record, and skip malformed lines.
     // SPEAK: Returning an empty list when the file is missing keeps callers simple and avoids null checks.
-
-    // Load all transactions from the file into a list of Transaction objects.
     private static List<Transaction> loadAllTransactions() {
         List<Transaction> transactions = new ArrayList<>();
 
@@ -297,8 +249,6 @@ public class App {
     // SPEAK: Parsing a single CSV line
     // SPEAK: We split on pipe characters and use the shared formatters to parse date and time.
     // SPEAK: Any parse error returns null so the loader can continue processing the rest of the file.
-
-    // Parse a single pipe-delimited line into a Transaction object and skip malformed lines.
     private static Transaction parseTransactionLine(String line) {
         String[] parts = line.split("\\|", -1);
 
@@ -319,7 +269,9 @@ public class App {
         }
     }
 
-    // Show the ledger menu where the user can view all, deposits, payments, or reports.
+    // SPEAK: Ledger UI and filtering
+    // SPEAK: The ledger screen offers quick filters: all entries, deposits only, payments only, and reports.
+    // SPEAK: Filtering is done in-memory for simplicity; for large datasets consider server-side or indexed queries.
     private static void showLedgerScreen() {
         boolean inLedger = true;
 
@@ -357,13 +309,14 @@ public class App {
         }
     }
 
-    // Display every transaction with newest entries first so recent activity is visible immediately.
+    // SPEAK: Display helpers
+    // SPEAK: These methods load transactions and filter by sign to show deposits or payments.
+    // SPEAK: Sorting is done so newest entries appear first, which is the most useful view for users.
     private static void displayAllTransactions() {
         List<Transaction> transactions = loadAllTransactions();
         printTransactionsNewestFirst(transactions);
     }
 
-    // Display only deposit transactions by selecting positive amounts to audit incoming funds.
     private static void displayDepositTransactions() {
         List<Transaction> allTransactions = loadAllTransactions();
         List<Transaction> depositTransactions = new ArrayList<>();
@@ -375,7 +328,6 @@ public class App {
         printTransactionsNewestFirst(depositTransactions);
     }
 
-    // Display only payment transactions by selecting negative amounts to audit outgoing funds.
     private static void displayPaymentTransactions() {
         List<Transaction> allTransactions = loadAllTransactions();
         List<Transaction> paymentTransactions = new ArrayList<>();
@@ -387,7 +339,9 @@ public class App {
         printTransactionsNewestFirst(paymentTransactions);
     }
 
-    // Print transactions sorted newest first with aligned columns for readability during the demo.
+    // SPEAK: Purpose of this view
+    // SPEAK: This method presents transactions in a compact, tabular layout so the audience can scan activity quickly.
+    // SPEAK: I sort newest-first and format columns so the output reads like a simple table.
     private static void printTransactionsNewestFirst(List<Transaction> transactions) {
         Collections.sort(transactions, new Comparator<Transaction>() {
             @Override
@@ -401,14 +355,23 @@ public class App {
             }
         });
 
+        // SPEAK: Empty-state handling
+        // SPEAK: If there are no transactions we show a clear message so the user knows the ledger is empty.
+        // SPEAK: This avoids printing an empty table and keeps the UI friendly during demos.
         if (transactions.isEmpty()) {
             System.out.println("No transactions found.");
             return;
         }
 
+        // SPEAK: Column headings and visual separator
+        // SPEAK: Fixed-width columns keep rows aligned even when descriptions vary in length.
+        // SPEAK: The separator line helps the eye track across the row when presenting to a group.
         System.out.printf("%-12s %-8s %-30s %-20s %12s%n", "Date", "Time", "Description", "Vendor", "Amount");
         System.out.println("-------------------------------------------------------------------------------------------");
 
+        // SPEAK: Row formatting choices
+        // SPEAK: We truncate long text to preserve layout and format amounts to two decimals for clarity.
+        // SPEAK: This loop demonstrates how each Transaction maps to a readable row in the ledger.
         for (Transaction transaction : transactions) {
             String dateText = transaction.getDate().toString();
             String timeText = transaction.getTime().toString();
@@ -421,14 +384,18 @@ public class App {
         }
     }
 
-    // Short helper to truncate long text so table columns remain aligned and readable.
+    // SPEAK: Why we truncate text
+    // SPEAK: The truncate helper prevents long descriptions or vendor names from breaking the table layout.
+    // SPEAK: It returns an empty string for nulls and appends an ellipsis when text is shortened so users know content was trimmed.
     private static String truncate(String value, int maxLength) {
         if (value == null) return "";
         if (value.length() <= maxLength) return value;
         return value.substring(0, maxLength - 3) + "...";
     }
 
-    // Reports screen with predefined ranges and a custom search option for flexible queries.
+    // SPEAK: Reports menu overview
+    // SPEAK: The Reports screen offers common date ranges plus search options so users can explore the ledger quickly.
+    // SPEAK: During the demo I use these presets to show how the same data can be sliced for different questions.
     private static void showReportsScreen() {
         boolean inReports = true;
 
@@ -474,41 +441,50 @@ public class App {
         }
     }
 
-    // Month-to-date report that shows transactions from the first of the month to today.
+    // SPEAK: Month-to-date logic
+    // SPEAK: This report selects transactions from the first day of the current month through today.
+    // SPEAK: It's useful to show current-month cashflow without needing custom dates.
     private static void reportMonthToDate() {
         LocalDate now = LocalDate.now();
-        LocalDate startOfMonth = now.withDayOfMonth(1);
-        LocalDate endOfRange = now;
+        LocalDate startOfMonth = now.withDayOfMonth(1);   // first day of this month
+        LocalDate endOfRange = now;                       // today
         runDateRangeReport(startOfMonth, endOfRange, "Month To Date");
     }
 
-    // Previous month report that covers the full calendar month before the current one.
+    // SPEAK: Previous month logic
+    // SPEAK: This computes the full calendar month immediately before the current month.
+    // SPEAK: Presenting full-month totals is a common accounting view and easy to explain.
     private static void reportPreviousMonth() {
         LocalDate now = LocalDate.now();
-        LocalDate firstOfThisMonth = now.withDayOfMonth(1);
-        LocalDate lastOfPreviousMonth = firstOfThisMonth.minusDays(1);
-        LocalDate startOfPreviousMonth = lastOfPreviousMonth.withDayOfMonth(1);
-        LocalDate endOfPreviousMonth = lastOfPreviousMonth;
-        runDateRangeReport(startOfPreviousMonth, endOfPreviousMonth, "Previous Month");
+        LocalDate firstOfThisMonth = now.withDayOfMonth(1);       // first day of current month
+        LocalDate lastOfPreviousMonth = firstOfThisMonth.minusDays(1); // last day of previous month
+        LocalDate startOfPrevMonth = lastOfPreviousMonth.withDayOfMonth(1); // first day of previous month
+        LocalDate endOfPrevMonth = lastOfPreviousMonth;                // last day of previous month
+        runDateRangeReport(startOfPrevMonth, endOfPrevMonth, "Previous Month");
     }
 
-    // Year-to-date report from January 1st to today for a broader view.
+    // SPEAK: Year-to-date logic
+    // SPEAK: Year-to-date shows activity from January 1st through today to give a high-level view.
+    // SPEAK: This is helpful for trend discussions during a demo.
     private static void reportYearToDate() {
         LocalDate now = LocalDate.now();
-        LocalDate startOfYear = now.withDayOfYear(1);
-        LocalDate endOfRange = now;
+        LocalDate startOfYear = now.withDayOfYear(1); // Jan 1 of this year
+        LocalDate endOfRange = now;                   // today
         runDateRangeReport(startOfYear, endOfRange, "Year To Date");
     }
 
-    // Previous year report covering the full calendar year before the current one.
+    // SPEAK: Previous year logic
+    // SPEAK: This selects the full calendar year prior to the current one for historical comparison.
+    // SPEAK: Use this when you want to compare last year's performance to the current year.
     private static void reportPreviousYear() {
-        LocalDate now = LocalDate.now();
-        LocalDate startOfPreviousYear = now.minusYears(1).withDayOfYear(1);
-        LocalDate endOfPreviousYear = startOfPreviousYear.withDayOfYear(startOfPreviousYear.lengthOfYear());
-        runDateRangeReport(startOfPreviousYear, endOfPreviousYear, "Previous Year");
+        LocalDate startPrevYear = startOfPreviousYear(); // helper method
+        LocalDate endPrevYear = endOfPreviousYear();     // helper method
+        runDateRangeReport(startPrevYear, endPrevYear, "Previous Year");
     }
 
-    // Search by vendor using a case-insensitive substring match without explicit Locale usage.
+    // SPEAK: Vendor search behavior
+    // SPEAK: This performs a case-insensitive substring match so users can find vendors quickly without exact spelling.
+    // SPEAK: I intentionally keep the matching simple for the demo; in production you might add normalization or fuzzy matching.
     private static void reportSearchByVendor() {
         System.out.print("Vendor name to search: ");
         String vendorSearchInput = userInputScanner.nextLine().trim().toLowerCase();
@@ -528,7 +504,9 @@ public class App {
         printTransactionsNewestFirst(matchingTransactions);
     }
 
-    // Custom search that prompts for start date, end date, description, vendor, and amount.
+    // SPEAK: Custom search UX and filters
+    // SPEAK: The custom search lets the user combine date, description, vendor, and exact amount filters.
+    // SPEAK: I parse inputs defensively and ignore invalid entries so the user can experiment without crashing the demo.
     private static void reportCustomSearch() {
         System.out.println();
         System.out.println("Custom Search - leave blank to skip a filter.");
@@ -578,13 +556,8 @@ public class App {
             endDateFilter = parsedEnd;
         }
 
-        final String descriptionFilter = descriptionInput.isEmpty()
-                ? null
-                : descriptionInput.toLowerCase();
-
-        final String vendorFilter = vendorInput.isEmpty()
-                ? null
-                : vendorInput.toLowerCase();
+        final String descriptionFilter = descriptionInput.isEmpty() ? null : descriptionInput.toLowerCase();
+        final String vendorFilter = vendorInput.isEmpty() ? null : vendorInput.toLowerCase();
 
         final BigDecimal amountFilter;
         if (amountInput.isEmpty()) {
@@ -600,84 +573,109 @@ public class App {
             amountFilter = parsedAmount;
         }
 
-        // Apply filters using explicit loops so the logic is easy to explain in one sentence each.
+        // Load transactions and apply filters (filter = pick only items that match a condition).
         List<Transaction> allTransactions = loadAllTransactions();
-        List<Transaction> filteredTransactions = new ArrayList<>();
+        List<Transaction> matchingTransactions = new ArrayList<>();
 
-        for (Transaction transaction : allTransactions) {
+        for (Transaction t : allTransactions) {
+            if (t == null) continue; // defensive
 
-            // If a start date was provided, skip transactions before it.
-            if (startDateFilter != null) {
-                if (transaction.getDate().compareTo(startDateFilter) < 0) {
-                    continue;
-                }
-            }
+            // Date filter (inclusive = includes both start and end)
+            LocalDate d = t.getDate();
+            if (startDateFilter != null && (d == null || d.compareTo(startDateFilter) < 0)) continue;
+            if (endDateFilter != null && (d == null || d.compareTo(endDateFilter) > 0)) continue;
 
-            // If an end date was provided, skip transactions after it.
-            if (endDateFilter != null) {
-                if (transaction.getDate().compareTo(endDateFilter) > 0) {
-                    continue;
-                }
-            }
-
-            // If a description filter was provided, require the description to contain it.
+            // Description filter (partial, case-insensitive)
             if (descriptionFilter != null) {
-                String transactionDescription = transaction.getDescription() == null ? "" : transaction.getDescription().toLowerCase();
-                if (!transactionDescription.contains(descriptionFilter)) {
-                    continue;
-                }
+                String desc = t.getDescription() == null ? "" : t.getDescription().toLowerCase();
+                if (!desc.contains(descriptionFilter)) continue;
             }
 
-            // If a vendor filter was provided, require the vendor to contain it.
+            // Vendor filter (partial, case-insensitive)
             if (vendorFilter != null) {
-                String transactionVendor = transaction.getVendor() == null ? "" : transaction.getVendor().toLowerCase();
-                if (!transactionVendor.contains(vendorFilter)) {
-                    continue;
-                }
+                String vend = t.getVendor() == null ? "" : t.getVendor().toLowerCase();
+                if (!vend.contains(vendorFilter)) continue;
             }
 
-            // If an amount filter was provided, require an exact match to two decimal places.
+            // Amount filter (exact match)
             if (amountFilter != null) {
-                BigDecimal transactionAmount = transaction.getAmount().setScale(2);
-                if (transactionAmount.compareTo(amountFilter) != 0) {
-                    continue;
-                }
+                BigDecimal amt = t.getAmount();
+                if (amt == null || amt.setScale(2).compareTo(amountFilter) != 0) continue;
             }
 
-            // Transaction passed all active filters, include it in results.
-            filteredTransactions.add(transaction);
+            // If we reach here, the transaction matches all provided filters.
+            matchingTransactions.add(t);
+        }
+
+        // Present results
+        System.out.println();
+        System.out.println("Custom search results:");
+        if (matchingTransactions.isEmpty()) {
+            System.out.println("No transactions matched your filters.");
+        } else {
+            printTransactionsNewestFirst(matchingTransactions);
         }
 
         System.out.println();
-        System.out.println("Custom search results:");
-        printTransactionsNewestFirst(filteredTransactions);
+        System.out.println("Press Enter to return to Reports.");
+        userInputScanner.nextLine();
     }
 
-    // Run a date range report by selecting transactions between start and end inclusive.
+    // SPEAK: Date-range report (read this block aloud before running the report).
+    // SPEAK: "This shows all transactions between two dates, inclusive (inclusive = includes both the start and end day)."
     private static void runDateRangeReport(LocalDate start, LocalDate end, String title) {
         List<Transaction> allTransactions = loadAllTransactions();
-        List<Transaction> inRangeTransactions = new ArrayList<>();
+        if (allTransactions == null) {
+            allTransactions = new ArrayList<Transaction>();
+        }
 
+        List<Transaction> inRangeTransactions = new ArrayList<Transaction>();
         for (Transaction transaction : allTransactions) {
-            if (transaction.getDate().compareTo(start) < 0) {
-                continue;
-            }
-            if (transaction.getDate().compareTo(end) > 0) {
-                continue;
-            }
+            if (transaction == null) continue;                 // defensive (skip if the item itself is missing)
+            LocalDate d = transaction.getDate();
+            if (d == null) continue;                           // defensive (skip if the date is missing)
+            if (d.compareTo(start) < 0) continue;              // before start -> skip
+            if (d.compareTo(end) > 0) continue;                // after end -> skip
             inRangeTransactions.add(transaction);
         }
 
         System.out.println();
-        System.out.println(title + " (" + start + " to " + end + ")");
+        System.out.println(title + " — " + start.toString() + " through " + end.toString());
+        System.out.println();
+
+        if (inRangeTransactions.isEmpty()) {
+            System.out.println("No transactions found for this date range.");
+            return;
+        }
+
         printTransactionsNewestFirst(inRangeTransactions);
     }
 
-    // Presentation / Showcase screen with museum-style placards, Code Spotlight, and a guided demo.
-// Paste these methods into your App class (class scope, not nested inside another method).
-// They assume the existing static fields and methods in your App class (userInputScanner, appendTransactionToFile, loadAllTransactions, truncate, Transaction, etc.).
+    // SPEAK: Date range helpers (paste these near your other static helpers).
+    // SPEAK: "These compute the start and end dates for the previous month and previous year so callers don't need to guess the math."
+    private static LocalDate startOfPreviousMonth() {
+        LocalDate now = LocalDate.now();
+        return now.withDayOfMonth(1).minusMonths(1); // first day of previous month
+    }
 
-    // High-level presentation entry point: placards, code spotlight, and demo chooser.
+    private static LocalDate endOfPreviousMonth() {
+        LocalDate now = LocalDate.now();
+        return now.withDayOfMonth(1).minusDays(1); // last day of previous month
+    }
+
+    private static LocalDate startOfPreviousYear() {
+        LocalDate now = LocalDate.now();
+        return now.withDayOfYear(1).minusYears(1); // Jan 1 of previous year
+    }
+
+    private static LocalDate endOfPreviousYear() {
+        LocalDate now = LocalDate.now();
+        return now.withDayOfYear(1).minusDays(1); // Dec 31 of previous year
+    }
+
+    // SPEAK: Presentation entry overview
+    // SPEAK: "This short tour explains why the app is built this way, shows one clear code example, and runs a gentle live demo."
+    // SPEAK: "We chose simplicity so the data is easy for anyone to read and recover (fix by hand) if needed."
     private static void showPresentationScreen() {
         System.out.println();
         System.out.println("================================================================");
@@ -687,14 +685,14 @@ public class App {
 
         String[] placards = new String[] {
                 "Welcome to the VaultLedger exhibit: a compact console ledger designed to record financial events in a single, human-readable file.",
-                "Design intent: keep the system simple and reliable so anyone can inspect the data directly; the file format is a single pipe-delimited line per transaction for deterministic parsing.",
-                "Data model: each transaction stores date, time, description, vendor, and amount; this mirrors real-world receipts and makes reconciliation straightforward.",
-                "Monetary handling: amounts use BigDecimal for precision and deposits are stored positive while payments are stored negative to make reporting and sums straightforward.",
-                "Input flow: the app prompts for description, vendor, and amount, then timestamps the entry with the current date and time to preserve an audit trail.",
-                "File safety: the app appends one line per transaction to avoid rewriting the whole file, which reduces the risk of accidental data loss during normal use.",
+                "Design intent: keep the system simple and reliable so anyone can inspect the data directly; the file format is a single pipe-delimited line per transaction for deterministic parsing (deterministic = always the same format).",
+                "Data model: each transaction stores date, time, description, vendor, and amount; this mirrors real-world receipts and makes reconciliation straightforward (reconciliation = matching records to receipts).",
+                "Monetary handling: amounts use BigDecimal (BigDecimal = a Java type for precise money values) for precision and deposits are stored positive while payments are stored negative to make reporting and sums straightforward.",
+                "Input flow: the app prompts for description, vendor, and amount, then timestamps the entry with the current date and time to preserve an audit trail (audit trail = a record of when things happened).",
+                "File safety: the app appends (append = adds to the end) one line per transaction to avoid rewriting the whole file, which reduces the risk of accidental data loss during normal use.",
                 "Display choices: ledger views show newest entries first and use fixed-width columns so the console output reads like a simple table for quick inspection.",
                 "Reports: built-in ranges and a flexible custom search let you demonstrate common queries without editing the file.",
-                "Error handling: parsing is conservative and malformed lines are skipped so the UI remains responsive during a demo and the app never crashes on bad input.",
+                "Error handling: parsing (parsing = code that reads and breaks a line into parts) is conservative and malformed lines are skipped so the UI remains responsive during a demo and the app never crashes on bad input.",
                 "Simplicity: the implementation avoids advanced or compact APIs to keep the logic visible and explainable line-by-line during a short presentation.",
                 "Extensibility notes: next steps could include a running balance column, edit/delete operations with safe file rewrite, or an export feature for spreadsheets."
         };
@@ -709,7 +707,10 @@ public class App {
             userInputScanner.nextLine();
         }
 
-        // Code Spotlight
+        // SPEAK: Code spotlight introduction
+        // SPEAK: "I'll show the Transaction.toString method — this is the one place that decides how a transaction is written as text (serialize = convert to text)."
+        // SPEAK: "Read this aloud: it shows date, time, description, vendor, and amount formatted with two decimals (dollars and cents)."
+        // SPEAK: "If asked 'Why show this?' say: 'Understanding this makes the rest of the app easy to follow.'"
         System.out.println();
         System.out.println("================================================================");
         System.out.println("                         CODE SPOTLIGHT                         ");
@@ -770,16 +771,12 @@ public class App {
         );
         System.out.println();
 
-        System.out.println(
-                "How this supports future features: because the format is deterministic, adding fields (for example a category " +
-                        "or transaction id) is straightforward — append the new field to the toString output and update the parser to read it."
-        );
-        System.out.println();
-
         System.out.println("Press Enter to continue to the Demo options.");
         userInputScanner.nextLine();
 
-        // Demo chooser
+        // SPEAK: Demo chooser narration
+        // SPEAK: Explain the two demo modes: step-through for tight control, guided for a paced walkthrough with pauses.
+        // SPEAK: Tell the audience what the demo will do so expectations are set: add deposit, add payment, preview ledger.
         System.out.println();
         System.out.println("================================================================");
         System.out.println("                         DEMO SHOWCASE                          ");
@@ -802,7 +799,7 @@ public class App {
             userInputScanner.nextLine();
         }
 
-        // Summary & Q&A
+        // SPEAK: Summary & Q&A
         System.out.println();
         System.out.println("================================================================");
         System.out.println("                         SUMMARY & Q&A                          ");
@@ -810,16 +807,18 @@ public class App {
         System.out.println("Summary: VaultLedger favors clarity, deterministic file format, and safe parsing so the app is easy to explain and extend.");
         System.out.println();
         System.out.println("Q&A prep (short answers you can read if asked):");
-        System.out.println("  • Why pipe-delimited? — Deterministic, human-readable, and unlikely to collide with normal text.");
+        System.out.println("  • Why pipe-delimited? — Deterministic (always the same), human-readable, and unlikely to collide with normal text.");
         System.out.println("  • Why BigDecimal and setScale(2)? — Monetary precision and consistent cents representation.");
-        System.out.println("  • What if a field contains a pipe? — We can add quoting/escaping or switch to a more robust format later.");
-        System.out.println("  • How to extend? — Add fields to toString and update the parser; keep backward compatibility by versioning if needed.");
+        System.out.println("  • What if a field contains a pipe? — We can add quoting/escaping (marking or wrapping special characters) or switch formats later.");
+        System.out.println("  • How to extend? — Add fields to toString and update the loader; keep backward compatibility by versioning (versioning = tracking format changes) if needed.");
         System.out.println();
         System.out.println("End of exhibit tour. Press Enter to return to Home.");
         userInputScanner.nextLine();
     }
 
-    // Runs the three demo steps; if pauseBetweenSteps is true the method waits for Enter after each step.
+    // SPEAK: Run demo step 1 cue
+    // SPEAK: Narrate that we are creating a deposit to demonstrate writing a positive amount to disk.
+    // SPEAK: Pause to point out the serialized line appended to the file and mention the deterministic format.
     private static void runPresentationDemo(boolean pauseBetweenSteps) {
         // Step 1: Add Deposit
         System.out.println();
@@ -861,59 +860,16 @@ public class App {
         }
 
         List<Transaction> transactionsForPreview = loadAllTransactions();
-        printLedgerPreview(transactionsForPreview, 5);
+        printTransactionsNewestFirst(transactionsForPreview);
 
         System.out.println();
         System.out.println("Demo complete. Press Enter to return to the presentation.");
         userInputScanner.nextLine();
     }
 
-    // Print a short preview of the newest transactions (previewCount most recent entries).
-    private static void printLedgerPreview(List<Transaction> transactions, int previewCount) {
-        // Defensive copy to avoid mutating caller list
-        List<Transaction> copy = new ArrayList<Transaction>(transactions);
-
-        // Sort newest first by date then time
-        Collections.sort(copy, new Comparator<Transaction>() {
-            @Override
-            public int compare(Transaction a, Transaction b) {
-                int dateComparison = a.getDate().compareTo(b.getDate());
-                if (dateComparison != 0) {
-                    return -dateComparison; // reverse for newest first
-                }
-                int timeComparison = a.getTime().compareTo(b.getTime());
-                return -timeComparison; // reverse for newest first
-            }
-        });
-
-        if (copy.isEmpty()) {
-            System.out.println("No transactions found.");
-            return;
-        }
-
-        System.out.printf("%-12s %-8s %-30s %-20s %12s%n", "Date", "Time", "Description", "Vendor", "Amount");
-        System.out.println("-------------------------------------------------------------------------------------------");
-
-        int shown = 0;
-        for (Transaction transaction : copy) {
-            System.out.printf("%-12s %-8s %-30s %-20s %12s%n",
-                    transaction.getDate().toString(),
-                    transaction.getTime().toString(),
-                    truncate(transaction.getDescription(), 30),
-                    truncate(transaction.getVendor(), 20),
-                    transaction.getAmount().setScale(2).toString());
-            shown++;
-            if (shown >= previewCount) break;
-        }
-
-        if (copy.size() > previewCount) {
-            System.out.println();
-            System.out.println("Showing " + previewCount + " of " + copy.size() + " entries (newest first).");
-            System.out.println("Open Ledger -> All to view the full list.");
-        }
-    }
-
-    // Helper used by the presentation demo to create a Transaction without prompting the user.
+    // SPEAK: Sample transaction helper explanation
+    // SPEAK: This helper builds demo transactions programmatically so you can show writes without typing live input.
+    // SPEAK: Mention defensive parsing, sign normalization, and second-precision timestamps to keep demo data consistent.
     private static Transaction createSampleTransaction(boolean isDeposit, String description, String vendor, String amountText) {
         BigDecimal transactionAmount;
         try {
@@ -939,5 +895,4 @@ public class App {
 
         return new Transaction(transactionDate, transactionTime, description, vendor, transactionAmount);
     }
-
 }
