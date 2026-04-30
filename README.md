@@ -1,3 +1,6 @@
+#### Navigation Flow
+
+```text
 [LEVEL 1: HOME SCREEN]
     |
     |── (Command: ADD DEPOSIT)
