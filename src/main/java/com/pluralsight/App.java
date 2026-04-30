@@ -591,4 +591,271 @@ public class App {
         printTransactionsNewestFirst(inRangeTransactions);
     }
 
+    // Presentation / Showcase screen with museum-style placards, Code Spotlight, and a guided demo.
+// Paste these methods into your App class (class scope, not nested inside another method).
+// They assume the existing static fields and methods in your App class (userInputScanner, appendTransactionToFile, loadAllTransactions, truncate, Transaction, etc.).
+
+    // High-level presentation entry point: placards, code spotlight, and demo chooser.
+    private static void showPresentationScreen() {
+        System.out.println();
+        System.out.println("================================================================");
+        System.out.println("                      VAULTLEDGER EXHIBIT TOUR                   ");
+        System.out.println("================================================================");
+        System.out.println();
+
+        String[] placards = new String[] {
+                "Welcome to the VaultLedger exhibit: a compact console ledger designed to record financial events in a single, human-readable file.",
+                "Design intent: keep the system simple and reliable so anyone can inspect the data directly; the file format is a single pipe-delimited line per transaction for deterministic parsing.",
+                "Data model: each transaction stores date, time, description, vendor, and amount; this mirrors real-world receipts and makes reconciliation straightforward.",
+                "Monetary handling: amounts use BigDecimal for precision and deposits are stored positive while payments are stored negative to make reporting and sums straightforward.",
+                "Input flow: the app prompts for description, vendor, and amount, then timestamps the entry with the current date and time to preserve an audit trail.",
+                "File safety: the app appends one line per transaction to avoid rewriting the whole file, which reduces the risk of accidental data loss during normal use.",
+                "Display choices: ledger views show newest entries first and use fixed-width columns so the console output reads like a simple table for quick inspection.",
+                "Reports: built-in ranges and a flexible custom search let you demonstrate common queries without editing the file.",
+                "Error handling: parsing is conservative and malformed lines are skipped so the UI remains responsive during a demo and the app never crashes on bad input.",
+                "Simplicity: the implementation avoids advanced or compact APIs to keep the logic visible and explainable line-by-line during a short presentation.",
+                "Extensibility notes: next steps could include a running balance column, edit/delete operations with safe file rewrite, or an export feature for spreadsheets."
+        };
+
+        for (int i = 0; i < placards.length; i++) {
+            System.out.println();
+            System.out.println("Placard " + (i + 1) + " of " + placards.length + ":");
+            System.out.println();
+            System.out.println(placards[i]);
+            System.out.println();
+            System.out.println("Press Enter to continue the tour.");
+            userInputScanner.nextLine();
+        }
+
+        // Code Spotlight
+        System.out.println();
+        System.out.println("================================================================");
+        System.out.println("                         CODE SPOTLIGHT                         ");
+        System.out.println("================================================================");
+        System.out.println();
+        System.out.println("Describe / show one interesting piece of code that you wrote:");
+        System.out.println();
+        System.out.println("Below is the Transaction.toString method used to serialize a transaction to the file,");
+        System.out.println("followed by a focused explanation you can read aloud or let the audience read.");
+        System.out.println();
+
+        String[] codeExcerpt = new String[] {
+                "@Override",
+                "public String toString() {",
+                "    return date + \"|\" + time + \"|\" + description + \"|\" + vendor + \"|\" + amount.setScale(2);",
+                "}"
+        };
+
+        for (String line : codeExcerpt) {
+            System.out.println(line);
+        }
+
+        System.out.println();
+        System.out.println("In-depth explanation (read this aloud or let the audience read):");
+        System.out.println();
+
+        System.out.println(
+                "Why this method matters: this single-line serializer is the bridge between the in-memory Transaction object " +
+                        "and the persistent CSV file; by producing a deterministic, pipe-delimited string we make the file both " +
+                        "machine-parseable and human-readable, which simplifies debugging, manual inspection, and recovery."
+        );
+        System.out.println();
+
+        System.out.println(
+                "Why the exact format was chosen: using a fixed field order (date, time, description, vendor, amount) " +
+                        "ensures every line has the same structure so parsing is simple and robust; the pipe character was chosen " +
+                        "because it rarely appears in free-form text like descriptions or vendor names, reducing the need for escaping."
+        );
+        System.out.println();
+
+        System.out.println(
+                "Why amount.setScale(2) is used: monetary values must be precise and consistent; setting the scale to two " +
+                        "decimal places guarantees a uniform representation (cents) across all entries, which avoids rounding surprises " +
+                        "when comparing or summing values later."
+        );
+        System.out.println();
+
+        System.out.println(
+                "Why toString is preferred for serialization here: keeping serialization logic inside the model keeps the " +
+                        "rest of the codebase simple — callers just call toString() and write the result to the file, which reduces " +
+                        "duplication and the chance of inconsistent formats."
+        );
+        System.out.println();
+
+        System.out.println(
+                "Edge cases and safety: the parser intentionally treats malformed lines as ignorable so a single bad line won't " +
+                        "crash the app; if you later need to support pipes in text fields, we can add quoting or a small escaping layer."
+        );
+        System.out.println();
+
+        System.out.println(
+                "How this supports future features: because the format is deterministic, adding fields (for example a category " +
+                        "or transaction id) is straightforward — append the new field to the toString output and update the parser to read it."
+        );
+        System.out.println();
+
+        System.out.println("Press Enter to continue to the Demo options.");
+        userInputScanner.nextLine();
+
+        // Demo chooser
+        System.out.println();
+        System.out.println("================================================================");
+        System.out.println("                         DEMO SHOWCASE                          ");
+        System.out.println("================================================================");
+        System.out.println();
+        System.out.println("You can either step through the demo (press Enter to advance each action) or run a guided demo that pauses between steps.");
+        System.out.println("The demo will perform: D) Add Deposit, P) Add Payment, L) Show Ledger (preview).");
+        System.out.println();
+        System.out.println("Choose demo mode: 1) Step-through  2) Guided (pauses between steps)  0) Skip demo");
+        System.out.print("Enter choice: ");
+
+        String demoChoice = userInputScanner.nextLine().trim();
+
+        if ("1".equals(demoChoice) || "2".equals(demoChoice)) {
+            // Both modes pause between steps to keep pace controlled for the presenter.
+            runPresentationDemo(true);
+        } else {
+            System.out.println();
+            System.out.println("Demo skipped. Press Enter to return to Home.");
+            userInputScanner.nextLine();
+        }
+
+        // Summary & Q&A
+        System.out.println();
+        System.out.println("================================================================");
+        System.out.println("                         SUMMARY & Q&A                          ");
+        System.out.println("================================================================");
+        System.out.println("Summary: VaultLedger favors clarity, deterministic file format, and safe parsing so the app is easy to explain and extend.");
+        System.out.println();
+        System.out.println("Q&A prep (short answers you can read if asked):");
+        System.out.println("  • Why pipe-delimited? — Deterministic, human-readable, and unlikely to collide with normal text.");
+        System.out.println("  • Why BigDecimal and setScale(2)? — Monetary precision and consistent cents representation.");
+        System.out.println("  • What if a field contains a pipe? — We can add quoting/escaping or switch to a more robust format later.");
+        System.out.println("  • How to extend? — Add fields to toString and update the parser; keep backward compatibility by versioning if needed.");
+        System.out.println();
+        System.out.println("End of exhibit tour. Press Enter to return to Home.");
+        userInputScanner.nextLine();
+    }
+
+    // Runs the three demo steps; if pauseBetweenSteps is true the method waits for Enter after each step.
+    private static void runPresentationDemo(boolean pauseBetweenSteps) {
+        // Step 1: Add Deposit
+        System.out.println();
+        System.out.println("Step 1 of 3: D) Add Deposit");
+        System.out.println("Narration: We will add a deposit to demonstrate writing a positive amount to the ledger.");
+        if (pauseBetweenSteps) {
+            System.out.println("Press Enter to create a sample deposit entry.");
+            userInputScanner.nextLine();
+        }
+        Transaction sampleDeposit = createSampleTransaction(true, "Vault Replenishment", "Vault-Tec Supply", "250.00");
+        if (appendTransactionToFile(sampleDeposit)) {
+            System.out.println("Deposit written: " + sampleDeposit.toString());
+        } else {
+            System.out.println("Failed to write deposit.");
+        }
+
+        // Step 2: Add Payment
+        System.out.println();
+        System.out.println("Step 2 of 3: P) Add Payment");
+        System.out.println("Narration: Now we add a payment to demonstrate storing a negative amount for debits.");
+        if (pauseBetweenSteps) {
+            System.out.println("Press Enter to create a sample payment entry.");
+            userInputScanner.nextLine();
+        }
+        Transaction samplePayment = createSampleTransaction(false, "RadAway Purchase", "Nuka-Pharm", "45.75");
+        if (appendTransactionToFile(samplePayment)) {
+            System.out.println("Payment written: " + samplePayment.toString());
+        } else {
+            System.out.println("Failed to write payment.");
+        }
+
+        // Step 3: Show Ledger Preview
+        System.out.println();
+        System.out.println("Step 3 of 3: L) Show Ledger (preview)");
+        System.out.println("Narration: We will show a short preview of the newest entries so you can see the recent activity without scrolling the entire file.");
+        if (pauseBetweenSteps) {
+            System.out.println("Press Enter to display the ledger preview.");
+            userInputScanner.nextLine();
+        }
+
+        List<Transaction> transactionsForPreview = loadAllTransactions();
+        printLedgerPreview(transactionsForPreview, 5);
+
+        System.out.println();
+        System.out.println("Demo complete. Press Enter to return to the presentation.");
+        userInputScanner.nextLine();
+    }
+
+    // Print a short preview of the newest transactions (previewCount most recent entries).
+    private static void printLedgerPreview(List<Transaction> transactions, int previewCount) {
+        // Defensive copy to avoid mutating caller list
+        List<Transaction> copy = new ArrayList<Transaction>(transactions);
+
+        // Sort newest first by date then time
+        Collections.sort(copy, new Comparator<Transaction>() {
+            @Override
+            public int compare(Transaction a, Transaction b) {
+                int dateComparison = a.getDate().compareTo(b.getDate());
+                if (dateComparison != 0) {
+                    return -dateComparison; // reverse for newest first
+                }
+                int timeComparison = a.getTime().compareTo(b.getTime());
+                return -timeComparison; // reverse for newest first
+            }
+        });
+
+        if (copy.isEmpty()) {
+            System.out.println("No transactions found.");
+            return;
+        }
+
+        System.out.printf("%-12s %-8s %-30s %-20s %12s%n", "Date", "Time", "Description", "Vendor", "Amount");
+        System.out.println("-------------------------------------------------------------------------------------------");
+
+        int shown = 0;
+        for (Transaction transaction : copy) {
+            System.out.printf("%-12s %-8s %-30s %-20s %12s%n",
+                    transaction.getDate().toString(),
+                    transaction.getTime().toString(),
+                    truncate(transaction.getDescription(), 30),
+                    truncate(transaction.getVendor(), 20),
+                    transaction.getAmount().setScale(2).toString());
+            shown++;
+            if (shown >= previewCount) break;
+        }
+
+        if (copy.size() > previewCount) {
+            System.out.println();
+            System.out.println("Showing " + previewCount + " of " + copy.size() + " entries (newest first).");
+            System.out.println("Open Ledger -> All to view the full list.");
+        }
+    }
+
+    // Helper used by the presentation demo to create a Transaction without prompting the user.
+    private static Transaction createSampleTransaction(boolean isDeposit, String description, String vendor, String amountText) {
+        BigDecimal transactionAmount;
+        try {
+            // parse and ensure two decimal places for cents
+            transactionAmount = new BigDecimal(amountText).setScale(2);
+        } catch (Exception e) {
+            // If parsing fails, fall back to zero so the demo can continue without crashing.
+            transactionAmount = BigDecimal.ZERO.setScale(2);
+        }
+
+        // Normalize sign: deposits positive, payments negative.
+        if (!isDeposit && transactionAmount.compareTo(BigDecimal.ZERO) > 0) {
+            transactionAmount = transactionAmount.negate();
+        } else if (isDeposit && transactionAmount.compareTo(BigDecimal.ZERO) < 0) {
+            transactionAmount = transactionAmount.negate();
+        }
+
+        LocalDate transactionDate = LocalDate.now();
+
+        // Truncate time to seconds by converting to seconds-of-day and back.
+        int secondsOfDay = LocalTime.now().toSecondOfDay();
+        LocalTime transactionTime = LocalTime.ofSecondOfDay(secondsOfDay);
+
+        return new Transaction(transactionDate, transactionTime, description, vendor, transactionAmount);
+    }
+
 }
